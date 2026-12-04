@@ -1,6 +1,7 @@
 
 package com.example.garage_tracker
 
+import org.osmdroid.util.BoundingBox
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -57,6 +58,7 @@ class MapActivity : AppCompatActivity() {
     private fun addGarageMarkers() {
 
         val garages = GarageStore.getAll()
+        val garagePoints = mutableListOf<GeoPoint>()
 
         for (garage in garages) {
 
@@ -65,13 +67,15 @@ class MapActivity : AppCompatActivity() {
 
             if (latitude != null && longitude != null) {
 
+                val point = GeoPoint(latitude, longitude)
+                garagePoints.add(point)
+
                 val marker = Marker(mapView)
 
-                marker.position = GeoPoint(latitude, longitude)
+                marker.position = point
                 marker.title = garage.name
                 marker.snippet = garage.address
 
-                // Open navigation options when marker is tapped
                 marker.setOnMarkerClickListener { _, _ ->
 
                     showNavigationDialog(
@@ -92,6 +96,33 @@ class MapActivity : AppCompatActivity() {
         }
 
         mapView.invalidate()
+
+        // Automatically position the map around saved garages
+        mapView.post {
+
+            when (garagePoints.size) {
+
+                0 -> {
+                    // Keep the default map location
+                }
+
+                1 -> {
+                    mapView.controller.setZoom(12.0)
+                    mapView.controller.setCenter(garagePoints[0])
+                }
+
+                else -> {
+                    val boundingBox =
+                        BoundingBox.fromGeoPoints(garagePoints)
+
+                    mapView.zoomToBoundingBox(
+                        boundingBox,
+                        true,
+                        100
+                    )
+                }
+            }
+        }
     }
 
     private fun showNavigationDialog(

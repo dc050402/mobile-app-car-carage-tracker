@@ -1,6 +1,11 @@
 package com.example.garage_tracker
 
 import org.osmdroid.util.BoundingBox
+import androidx.core.view.GravityCompat
+import androidx.drawerlayout.widget.DrawerLayout
+import com.google.android.material.appbar.MaterialToolbar
+import com.google.android.material.navigation.NavigationView
+import android.view.ViewGroup
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -52,42 +57,145 @@ class MapActivity : AppCompatActivity() {
         mapView.controller.setZoom(6.5)
         mapView.controller.setCenter(ireland)
 
-        val mainLayout = FrameLayout(this)
+    // Root navigation drawer
+            val drawerLayout = DrawerLayout(this)
 
-        mainLayout.addView(
-            mapView,
-            FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT,
-                FrameLayout.LayoutParams.MATCH_PARENT
-            )
-        )
-
-        val resetButton = Button(this).apply {
-            text = "Reset View"
-            isAllCaps = false
-
-            setOnClickListener {
-                val ireland = GeoPoint(53.4, -7.9)
-
-                mapView.controller.setZoom(8.0)
-                mapView.controller.setCenter(ireland)
+    // Main content
+            val contentLayout = android.widget.LinearLayout(this).apply {
+                orientation = android.widget.LinearLayout.VERTICAL
             }
+
+    // Toolbar
+            val toolbar = MaterialToolbar(this).apply {
+                title = "Garage Tracker"
+                setTitleTextColor(android.graphics.Color.WHITE)
+                setBackgroundColor(android.graphics.Color.rgb(23, 26, 33))
+                setNavigationIcon(R.drawable.ic_menu)
+                setNavigationIconTint(android.graphics.Color.WHITE)
+            }
+
+            toolbar.setNavigationOnClickListener {
+                drawerLayout.openDrawer(GravityCompat.START)
+            }
+
+            contentLayout.addView(
+                toolbar,
+                android.widget.LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                )
+            )
+
+    // Map container
+            val mapContainer = FrameLayout(this)
+
+            mapContainer.addView(
+                mapView,
+                FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.MATCH_PARENT,
+                    FrameLayout.LayoutParams.MATCH_PARENT
+                )
+            )
+
+    // Reset button
+            val resetButton = Button(this).apply {
+                text = "Reset View"
+                isAllCaps = false
+
+                setOnClickListener {
+                    val ireland = GeoPoint(53.4, -7.9)
+                    mapView.controller.setZoom(8.0)
+                    mapView.controller.setCenter(ireland)
+                }
+            }
+
+            val buttonParams = FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.WRAP_CONTENT,
+                FrameLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                gravity = Gravity.TOP or Gravity.END
+                setMargins(16, 16, 16, 16)
+            }
+
+            mapContainer.addView(resetButton, buttonParams)
+
+            contentLayout.addView(
+                mapContainer,
+                android.widget.LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    0,
+                    1f
+                )
+            )
+
+    // Add main content to drawer
+            drawerLayout.addView(
+                contentLayout,
+                DrawerLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT
+                )
+            )
+
+    // Navigation menu
+            val navigationView = NavigationView(this).apply {
+                setBackgroundColor(android.graphics.Color.rgb(32, 36, 45))
+                inflateMenu(R.menu.drawer_menu)
+                itemTextColor = android.content.res.ColorStateList.valueOf(
+                    android.graphics.Color.WHITE
+                )
+                itemIconTintList = android.content.res.ColorStateList.valueOf(
+                    android.graphics.Color.WHITE
+                )
+            }
+
+            val drawerParams = DrawerLayout.LayoutParams(
+                (280 * resources.displayMetrics.density).toInt(),
+                ViewGroup.LayoutParams.MATCH_PARENT
+            ).apply {
+                gravity = Gravity.START
+            }
+
+            drawerLayout.addView(navigationView, drawerParams)
+
+    // Handle menu selections
+            navigationView.setNavigationItemSelectedListener { item ->
+
+                when (item.itemId) {
+
+                    R.id.nav_home -> {
+                        startActivity(Intent(this, MainActivity::class.java))
+                        finish()
+                        true
+                    }
+
+                    R.id.nav_map -> {
+                        drawerLayout.closeDrawer(GravityCompat.START)
+                        true
+                    }
+
+                    R.id.nav_about -> {
+                        AlertDialog.Builder(this)
+                            .setTitle("About Garage Tracker")
+                            .setMessage(
+                                "Garage Tracker helps you save, manage and find garages. " +
+                                        "You can store garage details and view their locations on the map."
+                            )
+                            .setPositiveButton("OK", null)
+                            .show()
+
+                        drawerLayout.closeDrawer(GravityCompat.START)
+                        true
+                    }
+
+                    else -> false
+                }
+            }
+
+            setContentView(drawerLayout)
+
+            addGarageMarkers()
         }
-
-        val buttonParams = FrameLayout.LayoutParams(
-            FrameLayout.LayoutParams.WRAP_CONTENT,
-            FrameLayout.LayoutParams.WRAP_CONTENT
-        ).apply {
-            gravity = Gravity.TOP or Gravity.END
-            setMargins(16, 16, 16, 16)
-        }
-
-        mainLayout.addView(resetButton, buttonParams)
-
-        setContentView(mainLayout)
-
-        addGarageMarkers()
-    }
 
     private fun addGarageMarkers() {
 

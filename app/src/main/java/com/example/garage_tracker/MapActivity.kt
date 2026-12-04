@@ -77,6 +77,9 @@ class MapActivity : AppCompatActivity() {
                     showNavigationDialog(
                         garage.name,
                         garage.address,
+                        garage.phoneNumber,
+                        garage.rating,
+                        garage.description,
                         latitude,
                         longitude
                     )
@@ -94,21 +97,43 @@ class MapActivity : AppCompatActivity() {
     private fun showNavigationDialog(
         garageName: String,
         garageAddress: String,
+        phoneNumber: String,
+        rating: Double,
+        description: String,
         latitude: Double,
         longitude: Double
     ) {
 
+        val phone = if (phoneNumber.isBlank()) {
+            "Not provided"
+        } else {
+            phoneNumber
+        }
+
+        val garageDescription = if (description.isBlank()) {
+            "No description provided"
+        } else {
+            description
+        }
+
+        val message = """
+        Address: $garageAddress
+
+        Phone: $phone
+
+        Rating: ${String.format(Locale.US, "%.1f", rating)}/5
+        
+        Description:
+        $garageDescription
+    """.trimIndent()
+
         AlertDialog.Builder(this)
             .setTitle(garageName)
-            .setMessage(
-                "$garageAddress\n\nWould you like directions to this garage?"
-            )
+            .setMessage(message)
             .setPositiveButton("Navigate") { _, _ ->
-
                 openGoogleMaps(latitude, longitude)
-
             }
-            .setNegativeButton("Cancel", null)
+            .setNegativeButton("Close", null)
             .show()
     }
 

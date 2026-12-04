@@ -32,6 +32,10 @@ class MainActivity : AppCompatActivity() {
             startActivity(Intent(this, AddGarageActivity::class.java))
         }
 
+        findViewById<Button>(R.id.mapButton).setOnClickListener {
+            startActivity(Intent(this, MapActivity::class.java))
+        }
+
         refreshList()
 
         searchInput.addTextChangedListener(object : TextWatcher {

@@ -9,7 +9,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.example.garage_tracker"
+        applicationId = "ie.github.dc050402.garagetracker"
         minSdk = 24
         targetSdk = 37
         versionCode = 1
@@ -43,4 +43,5 @@ dependencies {
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(libs.androidx.junit)
     implementation("com.google.code.gson:gson:2.13.1")
+    implementation("org.osmdroid:osmdroid-android:6.1.20")
 }

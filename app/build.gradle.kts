@@ -9,7 +9,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.example.garage_tracker"
+        applicationId = "ie.github.dc050402.garagetracker"
         minSdk = 24
         targetSdk = 37
         versionCode = 1

@@ -27,6 +27,15 @@
 
         <activity android:name=".AddGarageActivity"
             android:exported="false" />
+
+        <activity
+            android:name=".MapActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".LocationPickerActivity"
+            android:exported="false" />
+
     </application>
 
 </manifest>

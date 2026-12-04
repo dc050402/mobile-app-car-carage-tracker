@@ -1,4 +1,3 @@
-
 package com.example.garage_tracker
 
 import org.osmdroid.util.BoundingBox
@@ -6,6 +5,9 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.widget.Toast
+import android.widget.Button
+import android.widget.FrameLayout
+import android.view.Gravity
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import org.osmdroid.config.Configuration
@@ -50,7 +52,39 @@ class MapActivity : AppCompatActivity() {
         mapView.controller.setZoom(6.5)
         mapView.controller.setCenter(ireland)
 
-        setContentView(mapView)
+        val mainLayout = FrameLayout(this)
+
+        mainLayout.addView(
+            mapView,
+            FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT
+            )
+        )
+
+        val resetButton = Button(this).apply {
+            text = "Reset View"
+            isAllCaps = false
+
+            setOnClickListener {
+                val ireland = GeoPoint(53.4, -7.9)
+
+                mapView.controller.setZoom(8.0)
+                mapView.controller.setCenter(ireland)
+            }
+        }
+
+        val buttonParams = FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.WRAP_CONTENT,
+            FrameLayout.LayoutParams.WRAP_CONTENT
+        ).apply {
+            gravity = Gravity.TOP or Gravity.END
+            setMargins(16, 16, 16, 16)
+        }
+
+        mainLayout.addView(resetButton, buttonParams)
+
+        setContentView(mainLayout)
 
         addGarageMarkers()
     }

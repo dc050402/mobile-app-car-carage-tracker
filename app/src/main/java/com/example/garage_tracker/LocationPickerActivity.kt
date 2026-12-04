@@ -62,6 +62,18 @@ class LocationPickerActivity : AppCompatActivity() {
             1f
         )
 
+        val resetButton = Button(this).apply {
+            text = "Reset Map"
+            isAllCaps = false
+
+            setOnClickListener {
+                val ireland = GeoPoint(53.4, -7.9)
+
+                mapView.controller.setZoom(8.0)
+                mapView.controller.setCenter(ireland)
+            }
+        }
+
         val confirmButton = Button(this).apply {
             text = "Confirm Location"
             isAllCaps = false
@@ -88,6 +100,7 @@ class LocationPickerActivity : AppCompatActivity() {
 
         layout.addView(statusText)
         layout.addView(mapView, mapParams)
+        layout.addView(resetButton)
         layout.addView(confirmButton)
 
         setContentView(layout)

@@ -45,4 +45,5 @@ dependencies {
     androidTestImplementation(libs.androidx.junit)
     implementation("com.google.code.gson:gson:2.13.1")
     implementation("org.osmdroid:osmdroid-android:6.1.20")
+    implementation("androidx.security:security-crypto:1.1.0-alpha07")
 }

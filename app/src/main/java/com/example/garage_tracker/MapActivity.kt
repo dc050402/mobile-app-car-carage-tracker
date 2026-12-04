@@ -22,8 +22,129 @@ import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.Marker
 import org.osmdroid.views.overlay.CopyrightOverlay
 import java.util.Locale
+import android.Manifest
+import android.content.pm.PackageManager
+import android.location.Location
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
+import com.google.android.gms.location.LocationServices
+import com.google.android.gms.location.Priority
 
 class MapActivity : AppCompatActivity() {
+
+    private val locationPermissionLauncher =
+        registerForActivityResult(
+            ActivityResultContracts.RequestMultiplePermissions()
+        ) { permissions ->
+
+            val fineLocationGranted =
+                permissions[Manifest.permission.ACCESS_FINE_LOCATION] == true
+
+            val coarseLocationGranted =
+                permissions[Manifest.permission.ACCESS_COARSE_LOCATION] == true
+
+            if (fineLocationGranted || coarseLocationGranted) {
+                getCurrentLocation()
+            } else {
+                Toast.makeText(
+                    this,
+                    "Location permission denied. Your location cannot be displayed.",
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+        }
+
+    private fun getCurrentLocation() {
+
+        val fusedLocationClient =
+            LocationServices.getFusedLocationProviderClient(this)
+
+        val fineGranted = ContextCompat.checkSelfPermission(
+            this,
+            Manifest.permission.ACCESS_FINE_LOCATION
+        ) == PackageManager.PERMISSION_GRANTED
+
+        val coarseGranted = ContextCompat.checkSelfPermission(
+            this,
+            Manifest.permission.ACCESS_COARSE_LOCATION
+        ) == PackageManager.PERMISSION_GRANTED
+
+        if (!fineGranted && !coarseGranted) {
+            return
+        }
+
+        fusedLocationClient.getCurrentLocation(
+            Priority.PRIORITY_BALANCED_POWER_ACCURACY,
+            null
+        ).addOnSuccessListener { location ->
+
+            if (location != null) {
+                displayCurrentLocation(location)
+            } else {
+                Toast.makeText(
+                    this,
+                    "Unable to retrieve your location. Check that location services are enabled.",
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+
+        }.addOnFailureListener {
+            Toast.makeText(
+                this,
+                "Could not retrieve your current location.",
+                Toast.LENGTH_LONG
+            ).show()
+        }
+    }
+
+    private fun displayCurrentLocation(location: Location) {
+
+        val userPosition = GeoPoint(
+            location.latitude,
+            location.longitude
+        )
+
+        val userMarker = Marker(mapView)
+        userMarker.position = userPosition
+        userMarker.title = "Your Current Location"
+        userMarker.setAnchor(
+            Marker.ANCHOR_CENTER,
+            Marker.ANCHOR_BOTTOM
+        )
+
+        mapView.overlays.removeAll { it is Marker && it.title == "Your Current Location" }
+
+        mapView.overlays.add(userMarker)
+
+        mapView.controller.animateTo(userPosition)
+        mapView.controller.setZoom(16.0)
+
+        mapView.invalidate()
+    }
+
+    private fun checkLocationPermission() {
+
+        val fineGranted = ContextCompat.checkSelfPermission(
+            this,
+            Manifest.permission.ACCESS_FINE_LOCATION
+        ) == PackageManager.PERMISSION_GRANTED
+
+        val coarseGranted = ContextCompat.checkSelfPermission(
+            this,
+            Manifest.permission.ACCESS_COARSE_LOCATION
+        ) == PackageManager.PERMISSION_GRANTED
+
+        if (fineGranted || coarseGranted) {
+            getCurrentLocation()
+        } else {
+            locationPermissionLauncher.launch(
+                arrayOf(
+                    Manifest.permission.ACCESS_FINE_LOCATION,
+                    Manifest.permission.ACCESS_COARSE_LOCATION
+                )
+            )
+        }
+    }
 
     private lateinit var mapView: MapView
 
@@ -193,7 +314,7 @@ class MapActivity : AppCompatActivity() {
             }
 
             setContentView(drawerLayout)
-
+            checkLocationPermission()
             addGarageMarkers()
         }
 

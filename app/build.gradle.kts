@@ -43,4 +43,5 @@ dependencies {
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(libs.androidx.junit)
     implementation("com.google.code.gson:gson:2.13.1")
+    implementation("org.osmdroid:osmdroid-android:6.1.20")
 }

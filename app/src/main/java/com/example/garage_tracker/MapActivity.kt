@@ -1,7 +1,11 @@
 
 package com.example.garage_tracker
 
+import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
+import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import org.osmdroid.config.Configuration
 import org.osmdroid.tileprovider.tilesource.TileSourceFactory
@@ -9,6 +13,7 @@ import org.osmdroid.util.GeoPoint
 import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.Marker
 import org.osmdroid.views.overlay.CopyrightOverlay
+import java.util.Locale
 
 class MapActivity : AppCompatActivity() {
 
@@ -17,7 +22,9 @@ class MapActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        // Identify the app to OpenStreetMap
+        GarageStore.initialize(this)
+
+        // Configure OpenStreetMap
         Configuration.getInstance().apply {
             userAgentValue =
                 "GarageTracker/1.0 (+https://github.com/dc050402/mobile-app-car-carage-tracker)"
@@ -30,7 +37,6 @@ class MapActivity : AppCompatActivity() {
 
         mapView = MapView(this)
 
-        // Use the official HTTPS OpenStreetMap tile source
         mapView.setTileSource(TileSourceFactory.MAPNIK)
         mapView.setMultiTouchControls(true)
 
@@ -49,26 +55,100 @@ class MapActivity : AppCompatActivity() {
     }
 
     private fun addGarageMarkers() {
+
         val garages = GarageStore.getAll()
 
         for (garage in garages) {
+
             val latitude = garage.latitude
             val longitude = garage.longitude
 
             if (latitude != null && longitude != null) {
+
                 val marker = Marker(mapView)
 
                 marker.position = GeoPoint(latitude, longitude)
                 marker.title = garage.name
                 marker.snippet = garage.address
 
+                // Open navigation options when marker is tapped
+                marker.setOnMarkerClickListener { _, _ ->
+
+                    showNavigationDialog(
+                        garage.name,
+                        garage.address,
+                        latitude,
+                        longitude
+                    )
+
+                    true
+                }
+
                 mapView.overlays.add(marker)
             }
+        }
+
+        mapView.invalidate()
+    }
+
+    private fun showNavigationDialog(
+        garageName: String,
+        garageAddress: String,
+        latitude: Double,
+        longitude: Double
+    ) {
+
+        AlertDialog.Builder(this)
+            .setTitle(garageName)
+            .setMessage(
+                "$garageAddress\n\nWould you like directions to this garage?"
+            )
+            .setPositiveButton("Navigate") { _, _ ->
+
+                openGoogleMaps(latitude, longitude)
+
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    private fun openGoogleMaps(
+        latitude: Double,
+        longitude: Double
+    ) {
+
+        val coordinates = String.format(
+            Locale.US,
+            "%.6f,%.6f",
+            latitude,
+            longitude
+        )
+
+        val navigationUri = Uri.parse(
+            "https://www.google.com/maps/dir/?api=1" +
+                    "&destination=$coordinates" +
+                    "&travelmode=driving"
+        )
+
+        val intent = Intent(
+            Intent.ACTION_VIEW,
+            navigationUri
+        )
+
+        try {
+            startActivity(intent)
+        } catch (e: Exception) {
+            Toast.makeText(
+                this,
+                "Unable to open navigation",
+                Toast.LENGTH_SHORT
+            ).show()
         }
     }
 
     override fun onResume() {
         super.onResume()
+
         if (::mapView.isInitialized) {
             mapView.onResume()
         }
@@ -76,6 +156,7 @@ class MapActivity : AppCompatActivity() {
 
     override fun onPause() {
         super.onPause()
+
         if (::mapView.isInitialized) {
             mapView.onPause()
         }

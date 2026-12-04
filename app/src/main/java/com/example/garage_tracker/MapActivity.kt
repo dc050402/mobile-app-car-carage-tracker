@@ -45,10 +45,10 @@ class MapActivity : AppCompatActivity() {
         mapView.overlays.add(CopyrightOverlay(this))
 
         // Starting map position
-        val startLocation = GeoPoint(53.5074, -6.4019)
+        val ireland = GeoPoint(53.4, -7.9)
 
-        mapView.controller.setZoom(7.0)
-        mapView.controller.setCenter(startLocation)
+        mapView.controller.setZoom(6.5)
+        mapView.controller.setCenter(ireland)
 
         setContentView(mapView)
 

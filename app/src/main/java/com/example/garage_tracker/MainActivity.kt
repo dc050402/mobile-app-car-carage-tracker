@@ -50,6 +50,12 @@ class MainActivity : AppCompatActivity() {
                     true
                 }
 
+                R.id.nav_add_garage -> {
+                    startActivity(Intent(this, AddGarageActivity::class.java))
+                    drawerLayout.closeDrawer(GravityCompat.START)
+                    true
+                }
+
                 R.id.nav_map -> {
                     startActivity(Intent(this, MapActivity::class.java))
                     drawerLayout.closeDrawer(GravityCompat.START)

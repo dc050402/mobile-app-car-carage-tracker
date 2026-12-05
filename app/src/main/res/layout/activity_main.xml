@@ -39,16 +39,30 @@
                 app:hintTextColor="#B8C2D1"
                 app:boxStrokeColor="#8B9BB4">
 
-                <com.google.android.material.textfield.TextInputEditText
-                    android:id="@+id/searchInput"
+                <com.google.android.material.textfield.TextInputLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:layout_marginHorizontal="12dp"
+                    android:layout_marginTop="12dp"
+                    android:layout_marginBottom="8dp"
                     android:hint="Search garages by name or address"
-                    android:inputType="text"
-                    android:singleLine="true"
-                    android:textColor="#F3F4F6"
-                    android:textColorHint="#9CA3AF"
-                    android:padding="12dp" />
+                    app:boxBackgroundMode="outline"
+                    app:boxStrokeColor="#526D91"
+                    app:hintTextColor="#9CA3AF"
+                    app:startIconDrawable="@android:drawable/ic_menu_search"
+                    app:startIconTint="#9CA3AF">
+
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/searchInput"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:inputType="text"
+                        android:singleLine="true"
+                        android:textColor="#F3F4F6"
+                        android:textColorHint="#9CA3AF"
+                        android:contentDescription="Search garages by name or address" />
+
+                </com.google.android.material.textfield.TextInputLayout>
 
             </com.google.android.material.textfield.TextInputLayout>
 

@@ -9,6 +9,11 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.GravityCompat
+import androidx.drawerlayout.widget.DrawerLayout
+import com.google.android.material.appbar.MaterialToolbar
+import com.google.android.material.navigation.NavigationView
+import androidx.appcompat.app.AlertDialog
 
 class AddGarageActivity : AppCompatActivity() {
 
@@ -46,6 +51,51 @@ class AddGarageActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_add_garage)
+
+        val drawerLayout = findViewById<DrawerLayout>(R.id.drawerLayout)
+        val navigationView = findViewById<NavigationView>(R.id.navigationView)
+        val toolbar = findViewById<MaterialToolbar>(R.id.toolbar)
+
+// Open navigation drawer using hamburger icon
+        toolbar.setNavigationOnClickListener {
+            drawerLayout.openDrawer(GravityCompat.START)
+        }
+
+        // Handle navigation drawer selections
+        navigationView.setNavigationItemSelectedListener { item ->
+            when (item.itemId) {
+
+                R.id.nav_home -> {
+                    startActivity(Intent(this, MainActivity::class.java))
+                    finish()
+                    true
+                }
+
+                R.id.nav_add_garage -> {
+                    drawerLayout.closeDrawer(GravityCompat.START)
+                    true
+                }
+
+                R.id.nav_map -> {
+                    startActivity(Intent(this, MapActivity::class.java))
+                    drawerLayout.closeDrawer(GravityCompat.START)
+                    true
+                }
+
+                R.id.nav_about -> {
+                    AlertDialog.Builder(this)
+                        .setTitle("About Garage Tracker")
+                        .setMessage("Garage Tracker helps you save, manage and locate garages.")
+                        .setPositiveButton("OK", null)
+                        .show()
+
+                    drawerLayout.closeDrawer(GravityCompat.START)
+                    true
+                }
+
+                else -> false
+            }
+        }
 
         GarageStore.initialize(this)
 

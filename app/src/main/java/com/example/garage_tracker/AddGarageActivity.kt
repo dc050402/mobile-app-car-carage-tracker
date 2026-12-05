@@ -13,7 +13,6 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.GravityCompat
 import androidx.drawerlayout.widget.DrawerLayout
 import com.example.garage_tracker.model.Garage
-import com.example.garage_tracker.model.GarageStore
 import com.example.garage_tracker.presenter.GaragePresenter
 import com.example.garage_tracker.view.GarageView
 import com.google.android.material.appbar.MaterialToolbar
@@ -57,12 +56,16 @@ class AddGarageActivity : AppCompatActivity(), GarageView {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_add_garage)
 
-        GarageStore.initialize(this)
-        presenter = GaragePresenter(this)
+        presenter = GaragePresenter(this, applicationContext)
 
-        val drawerLayout = findViewById<DrawerLayout>(R.id.drawerLayout)
-        val navigationView = findViewById<NavigationView>(R.id.navigationView)
-        val toolbar = findViewById<MaterialToolbar>(R.id.toolbar)
+        val drawerLayout =
+            findViewById<DrawerLayout>(R.id.drawerLayout)
+
+        val navigationView =
+            findViewById<NavigationView>(R.id.navigationView)
+
+        val toolbar =
+            findViewById<MaterialToolbar>(R.id.toolbar)
 
         toolbar.setNavigationOnClickListener {
             drawerLayout.openDrawer(GravityCompat.START)
@@ -70,8 +73,11 @@ class AddGarageActivity : AppCompatActivity(), GarageView {
 
         navigationView.setNavigationItemSelectedListener { item ->
             when (item.itemId) {
+
                 R.id.nav_home -> {
-                    startActivity(Intent(this, MainActivity::class.java))
+                    startActivity(
+                        Intent(this, MainActivity::class.java)
+                    )
                     finish()
                     true
                 }
@@ -82,7 +88,9 @@ class AddGarageActivity : AppCompatActivity(), GarageView {
                 }
 
                 R.id.nav_map -> {
-                    startActivity(Intent(this, MapActivity::class.java))
+                    startActivity(
+                        Intent(this, MapActivity::class.java)
+                    )
                     drawerLayout.closeDrawer(GravityCompat.START)
                     true
                 }
@@ -104,14 +112,25 @@ class AddGarageActivity : AppCompatActivity(), GarageView {
             }
         }
 
-        val nameInput = findViewById<EditText>(R.id.nameInput)
-        val addressInput = findViewById<EditText>(R.id.addressInput)
-        val phoneInput = findViewById<EditText>(R.id.phoneInput)
-        val ratingInput = findViewById<EditText>(R.id.ratingInput)
-        val descriptionInput = findViewById<EditText>(R.id.descriptionInput)
+        val nameInput =
+            findViewById<EditText>(R.id.nameInput)
+
+        val addressInput =
+            findViewById<EditText>(R.id.addressInput)
+
+        val phoneInput =
+            findViewById<EditText>(R.id.phoneInput)
+
+        val ratingInput =
+            findViewById<EditText>(R.id.ratingInput)
+
+        val descriptionInput =
+            findViewById<EditText>(R.id.descriptionInput)
 
         saveButton = findViewById(R.id.saveButton)
-        locationStatus = findViewById(R.id.locationStatus)
+
+        locationStatus =
+            findViewById(R.id.locationStatus)
 
         val pickLocationButton =
             findViewById<Button>(R.id.pickLocationButton)
@@ -122,6 +141,7 @@ class AddGarageActivity : AppCompatActivity(), GarageView {
             if (editId != -1L) presenter.getGarage(editId) else null
 
         existingGarage?.let { garage ->
+
             nameInput.setText(garage.name)
             addressInput.setText(garage.address)
             phoneInput.setText(garage.phoneNumber)
@@ -137,6 +157,7 @@ class AddGarageActivity : AppCompatActivity(), GarageView {
         updateLocationStatus()
 
         pickLocationButton.setOnClickListener {
+
             val intent = Intent(
                 this,
                 LocationPickerActivity::class.java
@@ -196,11 +217,16 @@ class AddGarageActivity : AppCompatActivity(), GarageView {
     }
 
     // GarageView implementation
+
     override fun displayGarages(garages: List<Garage>) {
         // This screen does not display the garage list.
     }
 
     override fun showMessage(message: String) {
-        Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+        Toast.makeText(
+            this,
+            message,
+            Toast.LENGTH_SHORT
+        ).show()
     }
 }

@@ -11,11 +11,15 @@ data class Garage(
     var description: String
 ) {
     fun isValid(): Boolean {
+        val lat = latitude
+        val lon = longitude
+
         return name.isNotBlank() &&
                 address.isNotBlank() &&
                 rating.isFinite() &&
                 rating in 0.0..5.0 &&
-                (latitude == null || latitude!! in -90.0..90.0) &&
-                (longitude == null || longitude!! in -180.0..180.0)
+                (lat == null || lat in -90.0..90.0) &&
+                (lon == null || lon in -180.0..180.0) &&
+                (lat == null) == (lon == null)
     }
 }

@@ -8,20 +8,24 @@ import android.widget.EditText
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.GravityCompat
 import androidx.drawerlayout.widget.DrawerLayout
+import com.example.garage_tracker.model.Garage
+import com.example.garage_tracker.presenter.GaragePresenter
+import com.example.garage_tracker.view.GarageView
 import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.navigation.NavigationView
-import androidx.appcompat.app.AlertDialog
 
-class AddGarageActivity : AppCompatActivity() {
+class AddGarageActivity : AppCompatActivity(), GarageView {
 
     private var selectedLatitude: Double? = null
     private var selectedLongitude: Double? = null
 
     private lateinit var locationStatus: TextView
     private lateinit var saveButton: Button
+    private lateinit var presenter: GaragePresenter
 
     private var existingGarage: Garage? = null
 
@@ -52,21 +56,28 @@ class AddGarageActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_add_garage)
 
-        val drawerLayout = findViewById<DrawerLayout>(R.id.drawerLayout)
-        val navigationView = findViewById<NavigationView>(R.id.navigationView)
-        val toolbar = findViewById<MaterialToolbar>(R.id.toolbar)
+        presenter = GaragePresenter(this, applicationContext)
 
-// Open navigation drawer using hamburger icon
+        val drawerLayout =
+            findViewById<DrawerLayout>(R.id.drawerLayout)
+
+        val navigationView =
+            findViewById<NavigationView>(R.id.navigationView)
+
+        val toolbar =
+            findViewById<MaterialToolbar>(R.id.toolbar)
+
         toolbar.setNavigationOnClickListener {
             drawerLayout.openDrawer(GravityCompat.START)
         }
 
-        // Handle navigation drawer selections
         navigationView.setNavigationItemSelectedListener { item ->
             when (item.itemId) {
 
                 R.id.nav_home -> {
-                    startActivity(Intent(this, MainActivity::class.java))
+                    startActivity(
+                        Intent(this, MainActivity::class.java)
+                    )
                     finish()
                     true
                 }
@@ -77,7 +88,9 @@ class AddGarageActivity : AppCompatActivity() {
                 }
 
                 R.id.nav_map -> {
-                    startActivity(Intent(this, MapActivity::class.java))
+                    startActivity(
+                        Intent(this, MapActivity::class.java)
+                    )
                     drawerLayout.closeDrawer(GravityCompat.START)
                     true
                 }
@@ -85,7 +98,9 @@ class AddGarageActivity : AppCompatActivity() {
                 R.id.nav_about -> {
                     AlertDialog.Builder(this)
                         .setTitle("About Garage Tracker")
-                        .setMessage("Garage Tracker helps you save, manage and locate garages.")
+                        .setMessage(
+                            "Garage Tracker helps you save, manage and locate garages."
+                        )
                         .setPositiveButton("OK", null)
                         .show()
 
@@ -97,17 +112,25 @@ class AddGarageActivity : AppCompatActivity() {
             }
         }
 
-        GarageStore.initialize(this)
+        val nameInput =
+            findViewById<EditText>(R.id.nameInput)
 
-        val nameInput = findViewById<EditText>(R.id.nameInput)
-        val addressInput = findViewById<EditText>(R.id.addressInput)
-        val phoneInput = findViewById<EditText>(R.id.phoneInput)
-        val ratingInput = findViewById<EditText>(R.id.ratingInput)
+        val addressInput =
+            findViewById<EditText>(R.id.addressInput)
+
+        val phoneInput =
+            findViewById<EditText>(R.id.phoneInput)
+
+        val ratingInput =
+            findViewById<EditText>(R.id.ratingInput)
+
         val descriptionInput =
             findViewById<EditText>(R.id.descriptionInput)
 
         saveButton = findViewById(R.id.saveButton)
-        locationStatus = findViewById(R.id.locationStatus)
+
+        locationStatus =
+            findViewById(R.id.locationStatus)
 
         val pickLocationButton =
             findViewById<Button>(R.id.pickLocationButton)
@@ -115,9 +138,10 @@ class AddGarageActivity : AppCompatActivity() {
         val editId = intent.getLongExtra("garage_id", -1L)
 
         existingGarage =
-            if (editId != -1L) GarageStore.getById(editId) else null
+            if (editId != -1L) presenter.getGarage(editId) else null
 
         existingGarage?.let { garage ->
+
             nameInput.setText(garage.name)
             addressInput.setText(garage.address)
             phoneInput.setText(garage.phoneNumber)
@@ -133,6 +157,7 @@ class AddGarageActivity : AppCompatActivity() {
         updateLocationStatus()
 
         pickLocationButton.setOnClickListener {
+
             val intent = Intent(
                 this,
                 LocationPickerActivity::class.java
@@ -155,58 +180,22 @@ class AddGarageActivity : AppCompatActivity() {
                 description = descriptionInput.text.toString().trim()
             )
 
-            if (garage.isValid()) {
+            val saved = if (existingGarage != null) {
+                presenter.updateGarage(garage)
+            } else {
+                presenter.addGarage(garage)
+            }
 
-                if (existingGarage != null) {
-                    GarageStore.update(garage)
-                    Toast.makeText(
-                        this,
-                        "Garage updated",
-                        Toast.LENGTH_SHORT
-                    ).show()
-                } else {
-                    GarageStore.add(garage)
-                    Toast.makeText(
-                        this,
-                        "Garage saved",
-                        Toast.LENGTH_SHORT
-                    ).show()
-                }
+            if (saved) {
+                showMessage(
+                    if (existingGarage != null) {
+                        "Garage updated"
+                    } else {
+                        "Garage saved"
+                    }
+                )
 
                 finish()
-
-            } else {
-
-                val errorMessage = when {
-                    garage.name.isBlank() ->
-                        "Please enter a garage name"
-
-                    garage.address.isBlank() ->
-                        "Please enter an address"
-
-                    !garage.rating.isFinite() ||
-                            garage.rating !in 0.0..5.0 ->
-                        "Rating must be between 0 and 5"
-
-                    garage.latitude?.let { it !in -90.0..90.0 } == true ->
-                        "Invalid latitude"
-
-                    garage.longitude?.let { it !in -180.0..180.0 } == true ->
-                        "Invalid longitude"
-
-                    (garage.latitude == null) !=
-                            (garage.longitude == null) ->
-                        "Please select a complete map location"
-
-                    else ->
-                        "Please check the garage details"
-                }
-
-                Toast.makeText(
-                    this,
-                    errorMessage,
-                    Toast.LENGTH_SHORT
-                ).show()
             }
         }
     }
@@ -225,5 +214,19 @@ class AddGarageActivity : AppCompatActivity() {
             } else {
                 "No garage location selected"
             }
+    }
+
+    // GarageView implementation
+
+    override fun displayGarages(garages: List<Garage>) {
+        // This screen does not display the garage list.
+    }
+
+    override fun showMessage(message: String) {
+        Toast.makeText(
+            this,
+            message,
+            Toast.LENGTH_SHORT
+        ).show()
     }
 }

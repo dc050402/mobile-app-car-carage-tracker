@@ -1,3 +1,4 @@
+
 package com.example.garage_tracker
 
 import android.Manifest
@@ -13,6 +14,9 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.view.GravityCompat
 import androidx.drawerlayout.widget.DrawerLayout
+import com.example.garage_tracker.model.Garage
+import com.example.garage_tracker.presenter.MapPresenter
+import com.example.garage_tracker.view.GarageMapView
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
 import com.google.android.material.appbar.MaterialToolbar
@@ -27,9 +31,10 @@ import org.osmdroid.views.overlay.CopyrightOverlay
 import org.osmdroid.views.overlay.Marker
 import java.util.Locale
 
-class MapActivity : AppCompatActivity() {
+class MapActivity : AppCompatActivity(), GarageMapView {
 
     private lateinit var mapView: MapView
+    private lateinit var presenter: MapPresenter
 
     private val locationPermissionLauncher =
         registerForActivityResult(
@@ -45,23 +50,18 @@ class MapActivity : AppCompatActivity() {
             if (fineLocationGranted || coarseLocationGranted) {
                 getCurrentLocation()
             } else {
-                Toast.makeText(
-                    this,
-                    "Location permission denied. Your location cannot be displayed.",
-                    Toast.LENGTH_LONG
-                ).show()
+                showMessage(
+                    "Location permission denied. Your location cannot be displayed."
+                )
             }
         }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-
-        // Load the screen from XML.
         setContentView(R.layout.activity_map)
 
-        GarageStore.initialize(this)
+        presenter = MapPresenter(this, this)
 
-        // Configure OpenStreetMap.
         Configuration.getInstance().apply {
             userAgentValue =
                 "GarageTracker/1.0 (+https://github.com/dc050402/mobile-app-car-carage-tracker)"
@@ -72,45 +72,47 @@ class MapActivity : AppCompatActivity() {
             tileDownloadThreads = 2
         }
 
-        // Connect the XML views.
         val drawerLayout = findViewById<DrawerLayout>(R.id.drawerLayout)
         val toolbar = findViewById<MaterialToolbar>(R.id.toolbar)
         val navigationView = findViewById<NavigationView>(R.id.navigationView)
-        mapView = findViewById(R.id.mapView)
-        val resetButton = findViewById<MaterialButton>(R.id.resetButton)
 
-        // Configure the OpenStreetMap view.
+        mapView = findViewById(R.id.mapView)
+
+        val resetButton =
+            findViewById<MaterialButton>(R.id.resetButton)
+
         mapView.setTileSource(TileSourceFactory.MAPNIK)
         mapView.setMultiTouchControls(true)
         mapView.overlays.add(CopyrightOverlay(this))
 
-        // Default map position.
         val ireland = GeoPoint(53.4, -7.9)
+
         mapView.controller.setZoom(6.5)
         mapView.controller.setCenter(ireland)
 
-        // Open the navigation drawer from the toolbar.
         toolbar.setNavigationOnClickListener {
             drawerLayout.openDrawer(GravityCompat.START)
         }
 
-        // Reset the map to the Ireland view.
         resetButton.setOnClickListener {
             mapView.controller.setZoom(8.0)
             mapView.controller.setCenter(ireland)
         }
 
-        // Handle navigation drawer selections.
         navigationView.setNavigationItemSelectedListener { item ->
             when (item.itemId) {
                 R.id.nav_home -> {
-                    startActivity(Intent(this, MainActivity::class.java))
+                    startActivity(
+                        Intent(this, MainActivity::class.java)
+                    )
                     finish()
                     true
                 }
 
                 R.id.nav_add_garage -> {
-                    startActivity(Intent(this, AddGarageActivity::class.java))
+                    startActivity(
+                        Intent(this, AddGarageActivity::class.java)
+                    )
                     drawerLayout.closeDrawer(GravityCompat.START)
                     true
                 }
@@ -138,10 +140,106 @@ class MapActivity : AppCompatActivity() {
             }
         }
 
-        // Load the user's location and saved garage markers.
         checkLocationPermission()
-        addGarageMarkers()
     }
+
+    override fun onResume() {
+        super.onResume()
+
+        if (::mapView.isInitialized) {
+            mapView.onResume()
+        }
+
+        if (::presenter.isInitialized) {
+            presenter.loadGarages()
+        }
+    }
+
+    override fun onPause() {
+        super.onPause()
+
+        if (::mapView.isInitialized) {
+            mapView.onPause()
+        }
+    }
+
+    // GarageMapView implementation
+
+    override fun displayGarages(garages: List<Garage>) {
+        // Remove old garage markers but preserve the user's location marker.
+        mapView.overlays.removeAll { overlay ->
+            overlay is Marker &&
+                    overlay.title != "Your Current Location"
+        }
+
+        val garagePoints = mutableListOf<GeoPoint>()
+
+        for (garage in garages) {
+            val latitude = garage.latitude
+            val longitude = garage.longitude
+
+            if (latitude != null && longitude != null) {
+                val point = GeoPoint(latitude, longitude)
+                garagePoints.add(point)
+
+                val marker = Marker(mapView)
+                marker.position = point
+                marker.title = garage.name
+                marker.snippet = garage.address
+
+                marker.setOnMarkerClickListener { _, _ ->
+                    showNavigationDialog(
+                        garage.name,
+                        garage.address,
+                        garage.phoneNumber,
+                        garage.rating,
+                        garage.description,
+                        latitude,
+                        longitude
+                    )
+                    true
+                }
+
+                mapView.overlays.add(marker)
+            }
+        }
+
+        mapView.invalidate()
+
+        mapView.post {
+            when (garagePoints.size) {
+                0 -> {
+                    // Keep the current map position.
+                }
+
+                1 -> {
+                    mapView.controller.setZoom(12.0)
+                    mapView.controller.setCenter(garagePoints[0])
+                }
+
+                else -> {
+                    val boundingBox =
+                        BoundingBox.fromGeoPoints(garagePoints)
+
+                    mapView.zoomToBoundingBox(
+                        boundingBox,
+                        true,
+                        100
+                    )
+                }
+            }
+        }
+    }
+
+    override fun showMessage(message: String) {
+        Toast.makeText(
+            this,
+            message,
+            Toast.LENGTH_LONG
+        ).show()
+    }
+
+    // Location handling
 
     private fun getCurrentLocation() {
         val fusedLocationClient =
@@ -168,18 +266,12 @@ class MapActivity : AppCompatActivity() {
             if (location != null) {
                 displayCurrentLocation(location)
             } else {
-                Toast.makeText(
-                    this,
-                    "Unable to retrieve your location. Check that location services are enabled.",
-                    Toast.LENGTH_LONG
-                ).show()
+                showMessage(
+                    "Unable to retrieve your location. Check that location services are enabled."
+                )
             }
         }.addOnFailureListener {
-            Toast.makeText(
-                this,
-                "Could not retrieve your current location.",
-                Toast.LENGTH_LONG
-            ).show()
+            showMessage("Could not retrieve your current location.")
         }
     }
 
@@ -192,6 +284,7 @@ class MapActivity : AppCompatActivity() {
         val userMarker = Marker(mapView)
         userMarker.position = userPosition
         userMarker.title = "Your Current Location"
+
         userMarker.setAnchor(
             Marker.ANCHOR_CENTER,
             Marker.ANCHOR_BOTTOM
@@ -230,65 +323,7 @@ class MapActivity : AppCompatActivity() {
         }
     }
 
-    private fun addGarageMarkers() {
-        val garages = GarageStore.getAll()
-        val garagePoints = mutableListOf<GeoPoint>()
-
-        for (garage in garages) {
-            val latitude = garage.latitude
-            val longitude = garage.longitude
-
-            if (latitude != null && longitude != null) {
-                val point = GeoPoint(latitude, longitude)
-                garagePoints.add(point)
-
-                val marker = Marker(mapView)
-                marker.position = point
-                marker.title = garage.name
-                marker.snippet = garage.address
-
-                marker.setOnMarkerClickListener { _, _ ->
-                    showNavigationDialog(
-                        garage.name,
-                        garage.address,
-                        garage.phoneNumber,
-                        garage.rating,
-                        garage.description,
-                        latitude,
-                        longitude
-                    )
-                    true
-                }
-
-                mapView.overlays.add(marker)
-            }
-        }
-
-        mapView.invalidate()
-
-        // Automatically position the map around saved garages.
-        mapView.post {
-            when (garagePoints.size) {
-                0 -> {
-                    // Keep the default map location.
-                }
-
-                1 -> {
-                    mapView.controller.setZoom(12.0)
-                    mapView.controller.setCenter(garagePoints[0])
-                }
-
-                else -> {
-                    val boundingBox = BoundingBox.fromGeoPoints(garagePoints)
-                    mapView.zoomToBoundingBox(
-                        boundingBox,
-                        true,
-                        100
-                    )
-                }
-            }
-        }
-    }
+    // Garage navigation
 
     private fun showNavigationDialog(
         garageName: String,
@@ -357,27 +392,7 @@ class MapActivity : AppCompatActivity() {
         try {
             startActivity(intent)
         } catch (e: Exception) {
-            Toast.makeText(
-                this,
-                "Unable to open navigation",
-                Toast.LENGTH_SHORT
-            ).show()
-        }
-    }
-
-    override fun onResume() {
-        super.onResume()
-
-        if (::mapView.isInitialized) {
-            mapView.onResume()
-        }
-    }
-
-    override fun onPause() {
-        super.onPause()
-
-        if (::mapView.isInitialized) {
-            mapView.onPause()
+            showMessage("Unable to open navigation")
         }
     }
 }

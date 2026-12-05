@@ -1,37 +1,43 @@
+
 package com.example.garage_tracker
 
 import android.content.Intent
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
-import android.widget.Button
 import android.widget.EditText
+import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.GravityCompat
 import androidx.drawerlayout.widget.DrawerLayout
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import com.example.garage_tracker.model.Garage
+import com.example.garage_tracker.presenter.GaragePresenter
+import com.example.garage_tracker.view.GarageView
 import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.navigation.NavigationView
 
-class MainActivity : AppCompatActivity() {
+class MainActivity : AppCompatActivity(), GarageView {
 
     private lateinit var list: RecyclerView
     private lateinit var searchInput: EditText
     private lateinit var drawerLayout: DrawerLayout
     private lateinit var navigationView: NavigationView
 
-    private var allGarages: List<Garage> = emptyList()
+    private lateinit var presenter: GaragePresenter
     private lateinit var garageAdapter: GarageAdapter
+
+    private var allGarages: List<Garage> = emptyList()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
-        GarageStore.initialize(this)
+        presenter = GaragePresenter(this, applicationContext)
 
         // Set up navigation drawer
         drawerLayout = findViewById(R.id.drawerLayout)
@@ -45,19 +51,24 @@ class MainActivity : AppCompatActivity() {
 
         navigationView.setNavigationItemSelectedListener { item ->
             when (item.itemId) {
+
                 R.id.nav_home -> {
                     drawerLayout.closeDrawer(GravityCompat.START)
                     true
                 }
 
                 R.id.nav_add_garage -> {
-                    startActivity(Intent(this, AddGarageActivity::class.java))
+                    startActivity(
+                        Intent(this, AddGarageActivity::class.java)
+                    )
                     drawerLayout.closeDrawer(GravityCompat.START)
                     true
                 }
 
                 R.id.nav_map -> {
-                    startActivity(Intent(this, MapActivity::class.java))
+                    startActivity(
+                        Intent(this, MapActivity::class.java)
+                    )
                     drawerLayout.closeDrawer(GravityCompat.START)
                     true
                 }
@@ -77,15 +88,43 @@ class MainActivity : AppCompatActivity() {
         list = findViewById(R.id.garageList)
         list.layoutManager = LinearLayoutManager(this)
 
-        findViewById<Button>(R.id.addButton).setOnClickListener {
-            startActivity(Intent(this, AddGarageActivity::class.java))
-        }
+        findViewById<android.widget.Button>(R.id.addButton)
+            .setOnClickListener {
+                startActivity(
+                    Intent(this, AddGarageActivity::class.java)
+                )
+            }
 
-        findViewById<Button>(R.id.mapButton).setOnClickListener {
-            startActivity(Intent(this, MapActivity::class.java))
-        }
+        findViewById<android.widget.Button>(R.id.mapButton)
+            .setOnClickListener {
+                startActivity(
+                    Intent(this, MapActivity::class.java)
+                )
+            }
 
-        refreshList()
+        // Set up adapter
+        garageAdapter = GarageAdapter(
+            onClick = { garage ->
+                val intent = Intent(
+                    this,
+                    AddGarageActivity::class.java
+                )
+                intent.putExtra("garage_id", garage.id)
+                startActivity(intent)
+            },
+            onLongClick = { garage ->
+                AlertDialog.Builder(this)
+                    .setTitle("Delete garage?")
+                    .setMessage("Remove ${garage.name}?")
+                    .setPositiveButton("Delete") { _, _ ->
+                        presenter.deleteGarage(garage.id)
+                    }
+                    .setNegativeButton("Cancel", null)
+                    .show()
+            }
+        )
+
+        list.adapter = garageAdapter
 
         // Search garages
         searchInput.addTextChangedListener(object : TextWatcher {
@@ -103,63 +142,47 @@ class MainActivity : AppCompatActivity() {
                 before: Int,
                 count: Int
             ) {
-                val query = s.toString().trim()
-
-                val filtered = allGarages.filter { garage ->
-                    garage.name.contains(query, ignoreCase = true) ||
-                            garage.address.contains(query, ignoreCase = true)
-                }
-
-                garageAdapter.updateList(filtered)
+                filterGarages(s.toString())
             }
 
             override fun afterTextChanged(s: Editable?) {}
         })
+
+        // Load garages through the Presenter
+        presenter.loadGarages()
     }
 
     override fun onResume() {
         super.onResume()
 
-        if (::list.isInitialized) {
-            refreshList()
+        if (::list.isInitialized && ::presenter.isInitialized) {
+            presenter.loadGarages()
         }
     }
 
-    private fun refreshList() {
-        allGarages = GarageStore.getAll()
+    // GarageView implementation
+    override fun displayGarages(garages: List<Garage>) {
+        allGarages = garages
+        filterGarages(searchInput.text.toString())
+    }
 
-        garageAdapter = GarageAdapter(
-            garages = allGarages.toMutableList(),
+    override fun showMessage(message: String) {
+        Toast.makeText(
+            this,
+            message,
+            Toast.LENGTH_SHORT
+        ).show()
+    }
 
-            onClick = { garage ->
-                val intent = Intent(this, AddGarageActivity::class.java)
-                intent.putExtra("garage_id", garage.id)
-                startActivity(intent)
-            },
-
-            onLongClick = { garage ->
-                AlertDialog.Builder(this)
-                    .setTitle("Delete garage?")
-                    .setMessage("Remove ${garage.name}?")
-                    .setPositiveButton("Delete") { _, _ ->
-                        GarageStore.delete(garage.id)
-                        refreshList()
-                    }
-                    .setNegativeButton("Cancel", null)
-                    .show()
-            }
-        )
-
-        list.adapter = garageAdapter
-
-        val query = searchInput.text.toString().trim()
+    private fun filterGarages(query: String) {
+        if (!::garageAdapter.isInitialized) return
 
         val filtered = allGarages.filter { garage ->
-            garage.name.contains(query, ignoreCase = true) ||
-                    garage.address.contains(query, ignoreCase = true)
+            garage.name.contains(query.trim(), ignoreCase = true) ||
+                    garage.address.contains(query.trim(), ignoreCase = true)
         }
 
-        garageAdapter.updateList(filtered)
+        garageAdapter.submitList(filtered)
     }
 
     private fun showAboutDialog() {

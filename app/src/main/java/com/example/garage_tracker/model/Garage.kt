@@ -1,4 +1,4 @@
-package com.example.garage_tracker
+package com.example.garage_tracker.model
 
 data class Garage(
     val id: Long = System.currentTimeMillis(),

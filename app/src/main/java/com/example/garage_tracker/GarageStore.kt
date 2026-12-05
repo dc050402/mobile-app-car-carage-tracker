@@ -1,5 +1,5 @@
 
-package com.example.garage_tracker
+package com.example.garage_tracker.model
 
 import android.content.Context
 import com.google.gson.Gson

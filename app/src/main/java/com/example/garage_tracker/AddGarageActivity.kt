@@ -14,6 +14,7 @@ import androidx.drawerlayout.widget.DrawerLayout
 import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.navigation.NavigationView
 import androidx.appcompat.app.AlertDialog
+import com.example.garage_tracker.model.Garage
 
 class AddGarageActivity : AppCompatActivity() {
 
